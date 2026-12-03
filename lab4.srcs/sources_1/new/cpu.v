@@ -23,6 +23,19 @@
 module cpu(
     input wire clk,
     input wire rst,
+    
+    input wire [15:0] sw,
+    input wire [4:0] btn,
+    
+    output reg [15:0] led,
+    output reg [15:0] seven_seg,
+    
+    input wire [7:0] uart_rx_data,
+    input wire uart_rx_valid,
+    input wire uart_tx_busy,
+    output reg [7:0] uart_tx_data,
+    output reg uart_tx_start,
+    
     output wire [31:0] db_pc,
     output wire [31:0] db_alu
 );
@@ -132,6 +145,11 @@ module cpu(
     reg [31:0] mem_write_data;
     reg [31:0] load_data;
     
+    //mmio for basys3 peripherals
+    wire is_mmio = mem_addr[31];
+    wire ram_write = mem_write && !is_mmio;
+    wire mmio_write = mem_write && is_mmio;
+    
     always @(*) begin
         if (funct3 == 3'b000) begin
             byte_en = 4'b0001 << alu_out[1:0];
@@ -144,7 +162,7 @@ module cpu(
     
     mem u_mem (
         .clk (clk),
-        .mem_write (mem_write),
+        .mem_write (ram_write),
         .byte_enable (byte_en),
         .addr (mem_addr),
         .write_data (mem_write_data),
@@ -152,12 +170,28 @@ module cpu(
     );
     
     wire [7:0] selected_byte = mem_read_data >> (alu_out[1:0] * 8);
+    reg [31:0] mmio_read_data;
+    reg is_mmio_q;
+    
+    always @(posedge clk) begin
+        is_mmio_q <= is_mmio;
+        case (mem_addr[7:0])
+            8'h00: mmio_read_data <= {16'd0, led};
+            8'h04: mmio_read_data <= {11'd0, btn, sw};
+            8'h08: mmio_read_data <= {16'd0, seven_seg};
+            8'h14: mmio_read_data <= {24'd0, uart_rx_data};
+            8'h18: mmio_read_data <= {30'd0, uart_rx_valid, uart_tx_busy};
+            default: mmio_read_data <= 32'd0;
+        endcase
+    end
+    
+    wire [31:0] bus_read_data = is_mmio_q ? mmio_read_data : mem_read_data;
     
     always @(*) begin
         case (funct3)
             3'b000: load_data = {{24{selected_byte[7]}}, selected_byte};
             3'b100: load_data = {24'd0, selected_byte};
-            default: load_data= mem_read_data;
+            default: load_data= bus_read_data;
         endcase
     end
     
@@ -199,6 +233,28 @@ module cpu(
             reg_a <= rs1_data;
             reg_b <= rs2_data;
             alu_out <= alu_result;
+        end
+    end
+    
+    
+    always @(posedge clk) begin
+        if (rst) begin
+            led <= 16'd0;
+            seven_seg <= 16'd0;
+            uart_tx_data <= 8'd0;
+            uart_tx_start <= 1'b0;
+        end else begin
+            uart_tx_start <= 1'b0;
+            if (mmio_write) begin
+                case (mem_addr[7:0])
+                    8'h00: led <= reg_b[15:0];
+                    8'h08: seven_seg <= reg_b[15:0];
+                    8'h10: begin
+                        uart_tx_data <= reg_b[7:0];
+                        uart_tx_start <= 1'b1;
+                    end
+                endcase
+            end
         end
     end
     
