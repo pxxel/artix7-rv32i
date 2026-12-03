@@ -20,8 +20,8 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 module alu(
-    input wire [31:0] op1,
-    input wire [31:0] op2,
+    input wire [31:0] op_a,
+    input wire [31:0] op_b,
     input wire [3:0] alu_ctrl,
     output reg [31:0] result,
     output wire zero
@@ -38,23 +38,23 @@ module alu(
     localparam ALU_SRA = 4'b1101;
     localparam ALU_OR = 4'b0110;
     localparam ALU_AND = 4'b0111;
-    localparam ALU_OP2 = 4'b1111;
+    localparam ALU_OP_B = 4'b1111;
     
     assign zero = (result == 32'd0);
     
     always @(*) begin
         case (alu_ctrl)
-            ALU_ADD: result = op1 + op2;
-            ALU_SUB: result = op1 - op2;
-            ALU_SLL: result = op1 << op2[4:0];
-            ALU_SLT: result = ($signed(op1) < $signed(op2)) ? 32'd1 : 32'd0;
-            ALU_SLTU: result = (op1 < op2) ? 32'd1 : 32'd0;
-            ALU_XOR: result = op1 ^ op2;
-            ALU_SRL: result = op1 >> op1[4:0];
-            ALU_SRA: result = $signed(op1) >>> op2[4:0];
-            ALU_OR: result = op1 | op2;
-            ALU_AND: result = op1 & op2;
-            ALU_OP2: result = op2;
+            ALU_ADD: result = op_a + op_b;
+            ALU_SUB: result = op_a - op_b;
+            ALU_SLL: result = op_a << op_b[4:0];
+            ALU_SLT: result = ($signed(op_a) < $signed(op_b)) ? 32'd1 : 32'd0;
+            ALU_SLTU: result = (op_a < op_b) ? 32'd1 : 32'd0;
+            ALU_XOR: result = op_a ^ op_b;
+            ALU_SRL: result = op_a >> op_b[4:0];
+            ALU_SRA: result = $signed(op_a) >>> op_b[4:0];
+            ALU_OR: result = op_a | op_b;
+            ALU_AND: result = op_a & op_b;
+            ALU_OP_B: result = op_b;
             default: result = 32'd0;
         endcase
     end

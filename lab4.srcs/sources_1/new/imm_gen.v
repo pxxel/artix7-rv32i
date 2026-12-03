@@ -21,7 +21,7 @@
 
 
 module imm_gen(
-    input wire [31:0] instr,
+    input wire [31:0] ir,
     output reg [31:0] imm_ext
 );
 
@@ -34,33 +34,33 @@ module imm_gen(
     localparam OPCODE_AUIPC = 7'b0010111;
     localparam OPCODE_JAL = 7'b1101111;
     
-    wire [6:0] opcode = instr[6:0];
+    wire [6:0] opcode = ir[6:0];
     
     always @(*) begin
         case (opcode)
             OPCODE_OP,
             OPCODE_LOAD,
             OPCODE_JALR: begin
-                imm_ext = {{20{instr[31]}}, instr[31:20]};
+                imm_ext = {{20{ir[31]}}, ir[31:20]};
             end
             
             OPCODE_STORE: begin
-                imm_ext = {{20{instr[31]}}, instr[31:25], instr[11:7]};
+                imm_ext = {{20{ir[31]}}, ir[31:25], ir[11:7]};
             end
             
             OPCODE_BRANCH: begin
-                imm_ext = {{19{instr[31]}}, instr[31], instr[7], instr[30:25], instr[11:8], 1'b0};
+                imm_ext = {{19{ir[31]}}, ir[31], ir[7], ir[30:25], ir[11:8], 1'b0};
             end
             
             OPCODE_LUI,
             OPCODE_AUIPC: begin
-                imm_ext = {instr[31:12], 12'd0};
+                imm_ext = {ir[31:12], 12'd0};
             end
             
             OPCODE_JAL: begin
-                imm_ext = {{11{instr[31]}}, instr[31], instr[19:12], instr[20], instr[30:21], 1'b0};
+                imm_ext = {{11{ir[31]}}, ir[31], ir[19:12], ir[20], ir[30:21], 1'b0};
             end
-            
+                       
             default: begin
                 imm_ext = 32'd0;
             end
